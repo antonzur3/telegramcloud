@@ -1,0 +1,39 @@
+from flask import Flask, request, jsonify
+import requests
+
+app = Flask(__name__)
+
+TELEGRAM_TOKEN = <8452482185:AAEHzxc5M81BZhIvqFhBauK68zGiei3GFdw>
+
+GIGACHAT_URL = https://gigachat.devices.sberbank.ru/
+GIGACHAT_API_KEY = <ZTMyZTBkNWQtZWUwYi00ZTc2LTkwZmYtZTQyNDdkMzA1ZGI4OmE1NDA4OGQ1LTRmZjctNGE2My1iOGU0LTgyMDZiY2FmMjY3Nw==>
+
+@app.route('/webhook', methods=['POST'])
+def webhook():
+    data = request.json
+    message_text = data['message']['text']
+
+    headers = {
+        'Authorization': f'Bearer {GIGACHAT_API_KEY}',
+        'Content-Type': 'application/json',
+    }
+    payload = {
+        'prompt': message_text,
+        'max_tokens': 1000,
+    }
+
+    response = requests.post(GIGACHAT_URL, json=payload, headers=headers)
+    giga_chat_response = response.json()
+
+    answer = giga_chat_response.get('choices')[0].get('text')
+
+    send_message_to_telegram(data['message']['chat']['id'], answer)
+    return '', 200
+
+def send_message_to_telegram(chat_id, text):
+    url = f'https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage'
+    params = {'chat_id': chat_id, 'text': text}
+    requests.post(url, json=params)
+
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 5000)))
